@@ -1,4 +1,9 @@
 function bindEvents() {
+  const topbarMenu = document.getElementById('topbarMenu');
+  topbarMenu.addEventListener('click',event=>{if(event.target.closest('button'))topbarMenu.open=false;});
+  topbarMenu.addEventListener('change',event=>{if(event.target.matches('select'))topbarMenu.open=false;});
+  document.addEventListener('click',event=>{if(!topbarMenu.contains(event.target))topbarMenu.open=false;});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape')topbarMenu.open=false;});
   elements.languageSelect.addEventListener('change',()=>{settings.language=elements.languageSelect.value;saveSettings();applyLanguage();});
   elements.themeToggle.addEventListener('click',()=>{settings.theme=settings.theme==='dark'?'light':'dark';saveSettings();applyTheme();});
   elements.speechToggle.addEventListener('click',()=>{autoSpeak=!autoSpeak;if(!autoSpeak)stopSpeech();applyTheme();showToast(t('speechAuto')+': '+(autoSpeak?'ON':'OFF'));});
