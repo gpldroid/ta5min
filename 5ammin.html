@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>خمّن وتعلّم | بطاقات التخمين التفاعلية</title>
+  
+  <!-- استدعاء خط Cairo و Tajawal من Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- مكتبة Tailwind CSS للتصميم المتجاوب -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* إعدادات الحركة ثلاثية الأبعاد لبطاقات التقليب (3D Flip Cards) */
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f8fafc;
+      background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .perspective-container {
+      perspective: 1200px;
+    }
+
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flip-card.is-flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .flip-card-front,
+    .flip-card-back {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      border-radius: 1.5rem;
+      overflow: hidden;
+    }
+
+    .flip-card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* تحسين شريط التمرير للتصنيفات على الهواتف */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* نبض خفيف لأيقونة التقليب */
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    .float-hint {
+      animation: gentleFloat 2.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- الشريط العلوي (Header) مع الإحصائيات المباشرة -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        
+        <!-- الشعار والعنوان -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-brand-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">خمّن وتعلّم</h1>
+            <p class="text-xs text-slate-500 font-medium hidden sm:block">انقر على البطاقة لاكتشاف الإجابة الصحيحة</p>
+          </div>
+        </div>
+
+        <!-- شريط النقاط والتقدم -->
+        <div class="flex items-center gap-2 sm:gap-3 bg-slate-100/90 px-3.5 py-2 rounded-2xl border border-slate-200/70">
+          <div class="flex items-center gap-1.5 text-emerald-700 font-bold text-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span>متقنة:</span>
+            <span id="knownCount" class="text-base font-extrabold">0</span>
+          </div>
+          <span class="text-slate-300">|</span>
+          <div class="flex items-center gap-1.5 text-amber-700 font-bold text-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            <span>مراجعة:</span>
+            <span id="reviewCount" class="text-base font-extrabold">0</span>
+          </div>
+          <span class="text-slate-300 hidden md:inline">|</span>
+          <div class="hidden md:flex items-center gap-2">
+            <div class="w-24 h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="progressBar" class="h-full bg-gradient-to-l from-emerald-500 to-brand-600 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <span id="progressText" class="text-xs font-bold text-slate-600">0%</span>
+          </div>
+        </div>
+
+        <!-- أزرار التحكم السريعة -->
+        <div class="flex items-center gap-2">
+          <!-- زر التبديل بين الشبكة ووضع التركيز (بطاقة ببطاقة) -->
+          <button id="toggleModeBtn" onclick="toggleViewMode()" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition shadow-sm cursor-pointer">
+            <svg id="modeIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span id="modeLabel">وضع التركيز</span>
+          </button>
+
+          <!-- زر إضافة بطاقة جديدة -->
+          <button onclick="openAddModal()" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold transition shadow-md shadow-brand-600/20 cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>إضافة بطاقة</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- شريط التصفية حسب التصنيف + إعادة الضبط -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-7">
+      <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- يتم توليد الأزرار عبر JavaScript -->
+      </div>
+
+      <div class="flex items-center gap-2 self-end sm:self-auto">
+        <button onclick="flipAllCards(false)" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition cursor-pointer">
+          إرجاع جميع البطاقات
+        </button>
+        <button onclick="resetProgress()" class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200 text-xs font-bold transition cursor-pointer">
+          تصفير النقاط
+        </button>
+      </div>
+    </div>
+
+    <!-- حاوية عرض الشبكة (Grid View) -->
+    <div id="gridViewContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+      <!-- يتم حقن البطاقات هنا ديناميكياً -->
+    </div>
+
+    <!-- حاوية وضع التركيز المتسلسل (Single-Card Focus Mode) -->
+    <div id="focusViewContainer" class="hidden flex-col items-center justify-center py-4">
+      <div class="w-full max-w-md">
+        <!-- عداد البطاقة الحالية -->
+        <div class="flex items-center justify-between mb-3 px-2">
+          <span id="focusCounter" class="text-sm font-extrabold text-brand-700 bg-brand-50 px-3 py-1 rounded-full border border-brand-200">
+            بطاقة 1 من 8
+          </span>
+          <span class="text-xs text-slate-500 font-semibold">اسحب أو استخدم الأسهم للتنقل</span>
+        </div>
+
+        <!-- البطاقة الفردية المكبرة -->
+        <div id="focusCardSlot" class="w-full h-[460px] sm:h-[490px]"></div>
+
+        <!-- أزرار التنقل بين البطاقات -->
+        <div class="flex items-center justify-between gap-4 mt-6">
+          <button onclick="navigateFocus(-1)" class="flex-1 flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 font-bold border border-slate-200 shadow-sm transition cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+            <span>السابقة</span>
+          </button>
+
+          <button onclick="navigateFocus(1)" class="flex-1 flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold shadow-md shadow-brand-600/20 transition cursor-pointer">
+            <span>التالية</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- رسالة في حال عدم وجود بطاقات في التصنيف -->
+    <div id="emptyState" class="hidden text-center py-16 bg-white rounded-3xl border border-slate-200/80 shadow-sm">
+      <div class="text-5xl mb-3">🗂️</div>
+      <h3 class="text-lg font-extrabold text-slate-800 mb-1">لا توجد بطاقات في هذا القسم حالياً</h3>
+      <p class="text-sm text-slate-500 mb-5">يمكنك إضافة بطاقتك الأولى لهذا القسم بكل سهولة.</p>
+      <button onclick="openAddModal()" class="px-5 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-bold hover:bg-brand-700 transition cursor-pointer">
+        + إضافة بطاقة جديدة
+      </button>
+    </div>
+
+  </main>
+
+  <!-- تذييل الصفحة -->
+  <footer class="bg-white border-t border-slate-200/80 py-5 mt-12">
+    <div class="max-w-7xl mx-auto px-4 text-center text-xs sm:text-sm text-slate-500 font-medium">
+      نموذج تفاعلي لبطاقات الأسئلة والتخمين (3D Flip Cards) — انقر على أي بطاقة لقلبها واختبار معلوماتك.
+    </div>
+  </footer>
+
+  <!-- نافذة إضافة بطاقة جديدة (Modal) -->
+  <div id="addCardModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-100 overflow-hidden animate-[fadeIn_0.2s_ease-out]">
+      <div class="flex items-center justify-between px-6 py-4 bg-slate-50 border-b border-slate-100">
+        <h2 class="text-lg font-extrabold text-slate-900">إضافة بطاقة تخمين جديدة</h2>
+        <button onclick="closeAddModal()" class="w-9 h-9 rounded-full bg-white hover:bg-slate-200/70 flex items-center justify-center text-slate-500 transition cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <form id="addCardForm" onsubmit="handleAddCard(event)" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">التصنيف</label>
+            <select id="inputCategory" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-500 focus:outline-none text-sm font-semibold">
+              <option value="لغات ومفردات">لغات ومفردات</option>
+              <option value="معالم ودول">معالم ودول</option>
+              <option value="أدوات ومهن">أدوات ومهن</option>
+              <option value="طبيعة وحيوانات">طبيعة وحيوانات</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">رمز تعبيري بديل (اختياري)</label>
+            <input id="inputEmoji" type="text" maxlength="4" placeholder="مثال: 🍎 أو 🗼" value="💡" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-500 focus:outline-none text-sm text-center" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">رابط الصورة (اختياري - إن تُرك فارغاً سيُعرض الرمز التعبيري)</label>
+          <input id="inputImage" type="url" placeholder="https://images.unsplash.com/..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-500 focus:outline-none text-sm text-left" dir="ltr" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">السؤال (الوجه الأمامي للبطاقة) *</label>
+          <input id="inputQuestion" type="text" required placeholder="مثال: ما اسم هذه الفاكهة باللغة اليابانية؟" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-500 focus:outline-none text-sm font-semibold" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">الإجابة الصحيحة (الوجه الخلفي للبطاقة) *</label>
+          <input id="inputAnswer" type="text" required placeholder="مثال: رينغو (Ringo - りんご)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-500 focus:outline-none text-sm font-bold text-emerald-700" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">معلومة إضافية أو طريقة النطق</label>
+          <textarea id="inputNote" rows="2" placeholder="مثال: تُنطق Ringo وتُستخدم في المحادثات اليومية بكثرة." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-500 focus:outline-none text-sm"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition cursor-pointer">
+            إلغاء
+          </button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-md shadow-brand-600/20 transition cursor-pointer">
+            حفظ البطاقة
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- إشعار عائم خفيف (Toast) بدلاً من alert() -->
+  <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
+    <div id="toastMessage" class="bg-slate-900 text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-2xl shadow-xl border border-slate-700">
+      تمت الإضافة بنجاح
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. البيانات الافتراضية للبطاقات (صور موثوقة + أسئلة + إجابات)
+    // ==========================================
+    const initialCards = [
+      {
+        id: 1,
+        category: 'لغات ومفردات',
+        image: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80',
+        emoji: '☕',
+        gradient: 'from-amber-500 to-orange-600',
+        question: 'ما اسم هذا المشروب باللغة الصينية الماندرينية؟',
+        answer: 'كافيه — Kāfēi (咖啡)',
+        note: 'النطق الصوتي قريب جداً من الكلمة الإنجليزية Coffee مع مدّ المقطع الثاني.',
+        status: null // 'known' | 'review' | null
+      },
+      {
+        id: 2,
+        category: 'معالم ودول',
+        image: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=800&q=80',
+        emoji: '🏛️',
+        gradient: 'from-yellow-500 to-amber-700',
+        question: 'في أي مدينة يقع هذا الصرح التاريخي الشهير؟',
+        answer: 'الجيزة — جمهورية مصر العربية',
+        note: 'يُعد الهرم الأكبر (خوفو) الأثر الوحيد الباقي من عجائب الدنيا السبع القديمة.',
+        status: null
+      },
+      {
+        id: 3,
+        category: 'لغات ومفردات',
+        image: 'https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?auto=format&fit=crop&w=800&q=80',
+        emoji: '🍎',
+        gradient: 'from-rose-500 to-red-600',
+        question: 'كيف نقول "تفاحة" باللغة اليابانية؟',
+        answer: 'رينغو — Ringo (りんご)',
+        note: 'تُكتب بالهيراغانا りんご وتُعد من أولى الكلمات التي يتعلمها المبتدئون.',
+        status: null
+      },
+      {
+        id: 4,
+        category: 'أدوات ومهن',
+        image: 'https://images.unsplash.com/photo-1584982751601-97dcc096659c?auto=format&fit=crop&w=800&q=80',
+        emoji: '🩺',
+        gradient: 'from-cyan-500 to-blue-600',
+        question: 'ما الاسم العلمي الدقيق لهذه الأداة الطبية؟',
+        answer: 'السمّاعة الطبية (Stethoscope)',
+        note: 'اخترعها الطبيب الفرنسي رينيه لينيك عام 1816 للاستماع لأصوات القلب والرئتين.',
+        status: null
+      },
+      {
+        id: 5,
+        category: 'طبيعة وحيوانات',
+        image: 'https://images.unsplash.com/photo-1551085254-e96b210db58a?auto=format&fit=crop&w=800&q=80',
+        emoji: '🦉',
+        gradient: 'from-emerald-500 to-teal-700',
+        question: 'كم درجة يستطيع هذا الطائر تدوير رأسه؟',
+        answer: 'حتى 270 درجة في الاتجاهين!',
+        note: 'يمتلك طائر البوم 14 فقرة في الرقبة (ضعف ما لدى الإنسان) مع أوعية دموية مرنة.',
+        status: null
+      },
+      {
+        id: 6,
+        category: 'معالم ودول',
+        image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=800&q=80',
+        emoji: '⛩️',
+        gradient: 'from-indigo-500 to-purple-700',
+        question: 'في أي دولة تقع بوابات "توري" القرمزية الشهيرة؟',
+        answer: 'اليابان (مدينة كيوتو)',
+        note: 'تحديداً في معبد فوشيمي إيناري وتضم آلاف البوابات المتتابعة على سفح الجبل.',
+        status: null
+      },
+      {
+        id: 7,
+        category: 'أدوات ومهن',
+        image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80',
+        emoji: '🧭',
+        gradient: 'from-slate-600 to-slate-800',
+        question: 'إلى أي اتجاه تشير الإبرة الممغنطة في البوصلة دائماً؟',
+        answer: 'الشمال المغناطيسي للأرض',
+        note: 'استخدمها البحارة منذ القرن الحادي عشر لتحديد الاتجاهات في أعالي البحار.',
+        status: null
+      },
+      {
+        id: 8,
+        category: 'طبيعة وحيوانات',
+        image: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80',
+        emoji: '🌵',
+        gradient: 'from-lime-500 to-green-700',
+        question: 'لماذا تتحول أوراق هذا النبات الصحراوي إلى أشواك؟',
+        answer: 'لتقليل تبخر الماء وحماية النبات',
+        note: 'يخزن الصبار الماء داخل ساقه السميكة ويقوم بعملية البناء الضوئي عبر الساق نفسه.',
+        status: null
+      }
+    ];
+
+    // حالة التطبيق
+    let cards = [...initialCards];
+    let selectedCategory = 'الكل';
+    let isFocusMode = false;
+    let currentFocusIndex = 0;
+    let flippedState = {}; // لتتبع حالة تقليب كل بطاقة
+
+    const categories = ['الكل', 'لغات ومفردات', 'معالم ودول', 'أدوات ومهن', 'طبيعة وحيوانات'];
+
+    // ==========================================
+    // 2. دوال العرض والتحديث
+    // ==========================================
+    function initApp() {
+      renderCategories();
+      renderCards();
+      updateStats();
+    }
+
+    // رسم أزرار التصنيفات
+    function renderCategories() {
+      const container = document.getElementById('categoryTabs');
+      container.innerHTML = categories.map(cat => {
+        const isActive = selectedCategory === cat;
+        const count = cat === 'الكل'
+          ? cards.length
+          : cards.filter(c => c.category === cat).length;
+
+        return `
+          <button
+            onclick="selectCategory('${cat}')"
+            class="whitespace-nowrap px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              isActive
+                ? 'bg-brand-600 text-white shadow-md shadow-brand-600/20'
+                : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80'
+            }">
+            <span>${cat}</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] ${
+              isActive ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+            }">${count}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // الحصول على البطاقات المصفاة حسب التصنيف
+    function getFilteredCards() {
+      if (selectedCategory === 'الكل') return cards;
+      return cards.filter(c => c.category === selectedCategory);
+    }
+
+    // بناء قالب HTML لبطاقة واحدة (3D Flip Card)
+    function createCardHTML(card, heightClass = 'h-[430px]') {
+      const isFlipped = !!flippedState[card.id];
+      const statusBadge = card.status === 'known'
+        ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500 text-white shadow-sm">متقنة ✓</span>'
+        : card.status === 'review'
+        ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-500 text-white shadow-sm">للمراجعة ↻</span>'
+        : '';
+
+      return `
+        <div class="perspective-container w-full ${heightClass}">
+          <div id="card-${card.id}" onclick="toggleFlip(${card.id})" class="flip-card w-full h-full cursor-pointer select-none ${isFlipped ? 'is-flipped' : ''}">
+            <div class="flip-card-inner shadow-lg hover:shadow-xl rounded-3xl transition-shadow">
+              
+              <!-- ================= الوجه الأمامي: الصورة + السؤال ================= -->
+              <div class="flip-card-front bg-white border border-slate-200/90 flex flex-col justify-between">
+                
+                <!-- قسم الصورة أو الخلفية البديلة -->
+                <div class="relative w-full h-52 sm:h-56 bg-gradient-to-br ${card.gradient || 'from-brand-500 to-indigo-700'} overflow-hidden flex items-center justify-center">
+                  ${card.image ? `
+                    <img
+                      src="${card.image}"
+                      alt="${card.question}"
+                      onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                      class="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                    />
+                    <div class="hidden w-full h-full items-center justify-center text-7xl drop-shadow-md">
+                      ${card.emoji || '❓'}
+                    </div>
+                  ` : `
+                    <div class="w-full h-full flex items-center justify-center text-7xl drop-shadow-md">
+                      ${card.emoji || '❓'}
+                    </div>
+                  `}
+
+                  <!-- تدرج خفيف أعلى الصورة لوضوح الشارات -->
+                  <div class="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/45 to-transparent"></div>
+
+                  <!-- شارة التصنيف وحالة التقييم -->
+                  <div class="absolute top-3.5 inset-x-3.5 flex items-center justify-between gap-2">
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/95 text-slate-800 backdrop-blur-sm shadow-sm">
+                      ${card.category}
+                    </span>
+                    ${statusBadge}
+                  </div>
+                </div>
+
+                <!-- قسم السؤال -->
+                <div class="flex-1 p-5 flex flex-col items-center justify-center text-center bg-white">
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-brand-600 mb-1.5">السؤال</span>
+                  <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug line-clamp-3">
+                    ${card.question}
+                  </h3>
+                </div>
+
+                <!-- تلميح النقر لقلب البطاقة -->
+                <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-center gap-2 text-brand-600 font-bold text-xs sm:text-sm">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 float-hint" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  <span>انقر لقلب البطاقة وكشف الإجابة</span>
+                </div>
+              </div>
+
+              <!-- ================= الوجه الخلفي: الإجابة الصحيحة + التقييم ================= -->
+              <div class="flip-card-back bg-gradient-to-br from-slate-900 via-brand-950 to-slate-900 text-white p-6 flex flex-col justify-between border border-brand-500/30">
+                
+                <!-- رأس الوجه الخلفي -->
+                <div class="flex items-center justify-between">
+                  <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                    ✓ الإجابة الصحيحة
+                  </span>
+                  <span class="text-xs text-slate-400 font-semibold">انقر للعودة للسؤال</span>
+                </div>
+
+                <!-- الإجابة والمعلومة الإضافية -->
+                <div class="my-auto py-4 space-y-4">
+                  <div class="text-4xl">${card.emoji || '✨'}</div>
+                  <h4 class="text-2xl sm:text-3xl font-black text-white leading-tight">
+                    ${card.answer}
+                  </h4>
+                  ${card.note ? `
+                    <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-3.5 text-xs sm:text-sm text-slate-200 leading-relaxed border border-white/10">
+                      ${card.note}
+                    </div>
+                  ` : ''}
+                </div>
+
+                <!-- أزرار التقييم الذاتي (تمنع انتشار النقر كي لا تقلب البطاقة بالخطأ) -->
+                <div onclick="event.stopPropagation()" class="grid grid-cols-2 gap-3 pt-2">
+                  <button
+                    onclick="markCard(${card.id}, 'known')"
+                    class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                      card.status === 'known'
+                        ? 'bg-emerald-500 text-white ring-2 ring-emerald-300'
+                        : 'bg-emerald-600/90 hover:bg-emerald-500 text-white'
+                    }">
+                    <span>عرفتها</span>
+                    <span>✅</span>
+                  </button>
+
+                  <button
+                    onclick="markCard(${card.id}, 'review')"
+                    class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                      card.status === 'review'
+                        ? 'bg-amber-500 text-slate-950 ring-2 ring-amber-200'
+                        : 'bg-white/15 hover:bg-white/25 text-white'
+                    }">
+                    <span>أحتاج مراجعة</span>
+                    <span>🔄</span>
+                  </button>
+                </div>
+
+              </div>
+
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // عرض البطاقات سواء في وضع الشبكة أو وضع التركيز
+    function renderCards() {
+      const filtered = getFilteredCards();
+      const gridContainer = document.getElementById('gridViewContainer');
+      const focusContainer = document.getElementById('focusViewContainer');
+      const emptyState = document.getElementById('emptyState');
+
+      if (filtered.length === 0) {
+        gridContainer.classList.add('hidden');
+        focusContainer.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      if (isFocusMode) {
+        gridContainer.classList.add('hidden');
+        focusContainer.classList.remove('hidden');
+        focusContainer.classList.add('flex');
+
+        if (currentFocusIndex >= filtered.length) currentFocusIndex = 0;
+        if (currentFocusIndex < 0) currentFocusIndex = filtered.length - 1;
+
+        const activeCard = filtered[currentFocusIndex];
+        document.getElementById('focusCounter').textContent = `بطاقة ${currentFocusIndex + 1} من ${filtered.length}`;
+        document.getElementById('focusCardSlot').innerHTML = createCardHTML(activeCard, 'h-full');
+      } else {
+        focusContainer.classList.add('hidden');
+        focusContainer.classList.remove('flex');
+        gridContainer.classList.remove('hidden');
+
+        gridContainer.innerHTML = filtered.map(card => createCardHTML(card)).join('');
+      }
+    }
+
+    // ==========================================
+    // 3. التفاعلات والمنطق البرمجي
+    // ==========================================
+    function toggleFlip(cardId) {
+      flippedState[cardId] = !flippedState[cardId];
+      const cardEl = document.getElementById(`card-${cardId}`);
+      if (cardEl) {
+        cardEl.classList.toggle('is-flipped', flippedState[cardId]);
+      }
+    }
+
+    function flipAllCards(state) {
+      cards.forEach(c => {
+        flippedState[c.id] = state;
+      });
+      renderCards();
+    }
+
+    function markCard(cardId, status) {
+      const target = cards.find(c => c.id === cardId);
+      if (!target) return;
+
+      target.status = target.status === status ? null : status;
+      updateStats();
+      renderCards();
+
+      if (target.status === 'known') {
+        showToast('رائع! تمت إضافة البطاقة إلى قائمة المتقنة 🎉');
+        // في وضع التركيز، انتقل تلقائياً للبطاقة التالية بعد لحظة قصيرة
+        if (isFocusMode) {
+          setTimeout(() => navigateFocus(1), 550);
+        }
+      } else if (target.status === 'review') {
+        showToast('تم حفظ البطاقة للمراجعة لاحقاً 🔄');
+      }
+    }
+
+    function updateStats() {
+      const known = cards.filter(c => c.status === 'known').length;
+      const review = cards.filter(c => c.status === 'review').length;
+      const percentage = cards.length > 0 ? Math.round((known / cards.length) * 100) : 0;
+
+      document.getElementById('knownCount').textContent = known;
+      document.getElementById('reviewCount').textContent = review;
+      document.getElementById('progressBar').style.width = `${percentage}%`;
+      document.getElementById('progressText').textContent = `${percentage}%`;
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      currentFocusIndex = 0;
+      renderCategories();
+      renderCards();
+    }
+
+    function toggleViewMode() {
+      isFocusMode = !isFocusMode;
+      const label = document.getElementById('modeLabel');
+      label.textContent = isFocusMode ? 'عرض الشبكة' : 'وضع التركيز';
+      renderCards();
+    }
+
+    function navigateFocus(step) {
+      const filtered = getFilteredCards();
+      if (filtered.length === 0) return;
+      currentFocusIndex = (currentFocusIndex + step + filtered.length) % filtered.length;
+      renderCards();
+    }
+
+    function resetProgress() {
+      cards.forEach(c => c.status = null);
+      flippedState = {};
+      updateStats();
+      renderCards();
+      showToast('تم تصفير جميع النقاط وإرجاع البطاقات');
+    }
+
+    // ==========================================
+    // 4. إدارة نافذة إضافة بطاقة جديدة
+    // ==========================================
+    function openAddModal() {
+      const modal = document.getElementById('addCardModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAddModal() {
+      const modal = document.getElementById('addCardModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleAddCard(event) {
+      event.preventDefault();
+
+      const category = document.getElementById('inputCategory').value;
+      const emoji = document.getElementById('inputEmoji').value.trim() || '💡';
+      const image = document.getElementById('inputImage').value.trim();
+      const question = document.getElementById('inputQuestion').value.trim();
+      const answer = document.getElementById('inputAnswer').value.trim();
+      const note = document.getElementById('inputNote').value.trim();
+
+      const gradients = [
+        'from-indigo-500 to-purple-600',
+        'from-emerald-500 to-teal-600',
+        'from-rose-500 to-pink-600',
+        'from-amber-500 to-orange-600'
+      ];
+
+      const newCard = {
+        id: Date.now(),
+        category,
+        image,
+        emoji,
+        gradient: gradients[cards.length % gradients.length],
+        question,
+        answer,
+        note,
+        status: null
+      };
+
+      cards.unshift(newCard);
+      selectedCategory = 'الكل';
+      currentFocusIndex = 0;
+
+      document.getElementById('addCardForm').reset();
+      closeAddModal();
+      renderCategories();
+      renderCards();
+      updateStats();
+      showToast('تمت إضافة بطاقتك الجديدة بنجاح! ✨');
+    }
+
+    // إشعار Toast
+    let toastTimer;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastMessage');
+      text.textContent = msg;
+
+      banner.classList.remove('opacity-0', 'translate-y-3');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('opacity-0', 'translate-y-3');
+      }, 2600);
+    }
+
+    // دعم التنقل بلوحة المفاتيح في وضع التركيز
+    document.addEventListener('keydown', (e) => {
+      if (!isFocusMode) return;
+      const filtered = getFilteredCards();
+      if (filtered.length === 0) return;
+
+      if (e.key === 'ArrowLeft') navigateFocus(1);
+      if (e.key === 'ArrowRight') navigateFocus(-1);
+      if (e.key === ' ') {
+        e.preventDefault();
+        toggleFlip(filtered[currentFocusIndex].id);
+      }
+    });
+
+    // تشغيل التطبيق عند التحميل
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
