@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة بطاقات التخمين التفاعلية | 3D Flip Cards</title>
+  <!-- استيراد خط Tajawal العربي العصري -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Tajawal', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#1e1b4b',
+              950: '#0f172a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* إعدادات أساسية وتنسيقات البطاقة ثلاثية الأبعاد 3D Flip */
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background-color: #090d16;
+      background-image:
+        radial-gradient(at 15% 15%, rgba(99, 102, 241, 0.16) 0px, transparent 50%),
+        radial-gradient(at 85% 80%, rgba(16, 185, 129, 0.12) 0px, transparent 50%);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    .perspective-container {
+      perspective: 1400px;
+    }
+
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flip-card.is-flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .flip-card-front,
+    .flip-card-back {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      border-radius: 1.5rem;
+      overflow: hidden;
+    }
+
+    .flip-card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* حركة طفو خفيفة لتلميح التقليب */
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .float-hint {
+      animation: gentleFloat 2.4s ease-in-out infinite;
+    }
+
+    /* حركة موجات الصوت أثناء النطق */
+    @keyframes soundWave {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .sound-bar {
+      animation: soundWave 0.55s ease-in-out infinite;
+      transform-origin: bottom;
+    }
+    .sound-bar:nth-child(2) { animation-delay: 0.15s; }
+    .sound-bar:nth-child(3) { animation-delay: 0.3s; }
+    .sound-bar:nth-child(4) { animation-delay: 0.1s; }
+
+    /* تخصيص شريط التمرير */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4f46e5;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-brand-500 selection:text-white">
+
+  <!-- ==================== الشريط العلوي (Navbar & Controls) ==================== -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-slate-950/80 border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        
+        <!-- الشعار والعنوان -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-brand-500 to-emerald-500 flex items-center justify-center text-2xl shadow-lg shadow-brand-500/25">
+            🧠
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+              منصة بطاقات التخمين
+              <span class="hidden sm:inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-400 border border-brand-500/30">
+                3D + TTS
+              </span>
+            </h1>
+            <p class="text-xs text-slate-400">اقلب البطاقة لاكتشاف الإجابة وسماع النطق الصحيح</p>
+          </div>
+        </div>
+
+        <!-- أزرار التحكم الصوتية والعرض -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- زر تفعيل/كتم النطق التلقائي -->
+          <button id="autoSpeakToggleBtn" onclick="toggleAutoSpeak()" title="تفعيل أو كتم النطق التلقائي عند قلب البطاقة"
+            class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs sm:text-sm font-bold transition cursor-pointer">
+            <span id="autoSpeakIcon" class="text-base leading-none">🔊</span>
+            <span id="autoSpeakLabel" class="hidden md:inline">نطق تلقائي: مفعل</span>
+          </button>
+
+          <!-- زر تبديل سرعة النطق (1x / 0.75x) -->
+          <button id="speechRateBtn" onclick="toggleSpeechRate()" title="تغيير سرعة النطق الصوتي"
+            class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-bold transition cursor-pointer">
+            <span>⚡</span>
+            <span id="speechRateLabel">1x عادي</span>
+          </button>
+
+          <!-- زر التبديل بين الشبكة ووضع التركيز -->
+          <button id="toggleModeBtn" onclick="toggleViewMode()"
+            class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs sm:text-sm font-bold transition shadow-lg shadow-brand-600/25 cursor-pointer">
+            <span id="modeIcon">🎯</span>
+            <span id="modeLabel">وضع التركيز</span>
+          </button>
+
+          <!-- زر إضافة بطاقة جديدة -->
+          <button onclick="openAddModal()"
+            class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-white text-slate-900 text-xs sm:text-sm font-extrabold transition shadow-sm cursor-pointer">
+            <span>➕</span>
+            <span>إضافة بطاقة</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- شريط التقدم والإحصائيات -->
+      <div class="mt-3 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-4 flex-wrap">
+          <span class="text-slate-300 font-semibold">
+            إجمالي البطاقات: <strong id="totalCount" class="text-white">0</strong>
+          </span>
+          <span class="text-emerald-400 font-semibold">
+            عرفتها: <strong id="knownCount">0</strong>
+          </span>
+          <span class="text-amber-400 font-semibold">
+            للمراجعة: <strong id="reviewCount">0</strong>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-3 flex-1 sm:flex-initial min-w-[200px] sm:min-w-[260px]">
+          <div class="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-gradient-to-l from-emerald-400 to-brand-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <span id="progressPercent" class="font-extrabold text-emerald-400 min-w-[38px] text-left">0%</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== المحتوى الرئيسي ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- شريط التصنيفات والبحث وأدوات JSON -->
+    <section class="bg-slate-900/70 border border-slate-800/90 rounded-2xl p-4 space-y-4 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        
+        <!-- تبويبات التصنيفات -->
+        <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto pb-1">
+          <!-- يتم حقن الأزرار عبر JS -->
+        </div>
+
+        <!-- حقل البحث الفوري -->
+        <div class="relative w-full lg:w-72">
+          <span class="absolute inset-y-0 right-3.5 flex items-center text-slate-400 pointer-events-none">🔍</span>
+          <input id="searchInput" type="text" oninput="handleSearch(this.value)" placeholder="ابحث في الأسئلة أو الإجابات..."
+            class="w-full pr-10 pl-4 py-2 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-brand-500 focus:outline-none text-sm text-slate-100 placeholder-slate-500 transition" />
+        </div>
+      </div>
+
+      <!-- شريط أدوات البطاقات (قلب الكل، تصدير، استيراد، تصفير) -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800/70 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="flipAllCards(true)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition cursor-pointer">
+            🔄 إظهار جميع الإجابات
+          </button>
+          <button onclick="flipAllCards(false)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition cursor-pointer">
+            🃏 إرجاع جميع البطاقات
+          </button>
+          <button onclick="resetProgress()" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 font-semibold transition cursor-pointer">
+            🗑️ تصفير النقاط
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportCardsJSON()" class="px-3 py-1.5 rounded-lg bg-brand-500/15 hover:bg-brand-500/25 text-brand-300 border border-brand-500/30 font-semibold transition cursor-pointer">
+            ⬇️ تصدير JSON
+          </button>
+          <label class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-semibold transition cursor-pointer">
+            ⬆️ استيراد JSON
+            <input type="file" accept=".json,application/json" onchange="importCardsJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- تلميح اختصارات لوحة المفاتيح في وضع التركيز -->
+    <div id="shortcutsBanner" class="hidden bg-brand-950/70 border border-brand-500/30 rounded-2xl px-4 py-2.5 text-xs text-brand-200 flex flex-wrap items-center justify-center gap-4">
+      <span>⌨️ <strong>اختصارات لوحة المفاتيح:</strong></span>
+      <span><kbd class="px-2 py-0.5 bg-slate-800 rounded border border-slate-700 text-white">Space</kbd> لقلب البطاقة</span>
+      <span><kbd class="px-2 py-0.5 bg-slate-800 rounded border border-slate-700 text-white">→ / ←</kbd> للتنقل بين البطاقات</span>
+      <span><kbd class="px-2 py-0.5 bg-slate-800 rounded border border-slate-700 text-white">R</kbd> لإعادة سماع النطق</span>
+    </div>
+
+    <!-- حاوية عرض البطاقات (الشبكة أو وضع التركيز) -->
+    <section id="cardsContainer" class="min-h-[440px]">
+      <!-- يتم بناء البطاقات ديناميكياً هنا -->
+    </section>
+
+  </main>
+
+  <!-- ==================== نافذة إضافة بطاقة جديدة (Modal) ==================== -->
+  <div id="addCardModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="bg-slate-900 border border-slate-700/90 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3.5">
+        <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+          <span>✨</span>
+          <span>إضافة بطاقة تخمين جديدة</span>
+        </h2>
+        <button onclick="closeAddModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <form id="addCardForm" onsubmit="handleAddCard(event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">التصنيف *</label>
+            <select id="inputCategory" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-brand-500 focus:outline-none text-sm text-white">
+              <option value="لغات العالم">لغات العالم</option>
+              <option value="معالم ودول">معالم ودول</option>
+              <option value="أدوات ومهن">أدوات ومهن</option>
+              <option value="طبيعة وعلوم">طبيعة وعلوم</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">رمز تعبيري بديل (Emoji)</label>
+            <input id="inputEmoji" type="text" maxlength="4" placeholder="مثال: 🚀 أو 🦁" value="💡"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-brand-500 focus:outline-none text-sm text-white text-center text-lg" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">رابط الصورة (اختياري - سيظهر الرمز التعبيري عند تركه فارغاً)</label>
+          <input id="inputImage" type="url" placeholder="https://images.unsplash.com/..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-brand-500 focus:outline-none text-sm text-white" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">السؤال (الوجه الأمامي للبطاقة) *</label>
+          <input id="inputQuestion" type="text" required placeholder="مثال: كيف نقول 'شكراً لك' باللغة اليابانية؟"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-brand-500 focus:outline-none text-sm text-white" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">الإجابة الصحيحة (الوجه الخلفي) *</label>
+          <input id="inputAnswer" type="text" required placeholder="مثال: أريغاتو — Arigatō (ありがとう)"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-brand-500 focus:outline-none text-sm font-bold text-emerald-400" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-950/70 p-3.5 rounded-2xl border border-slate-800">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">لغة النطق الصوتي (TTS)</label>
+            <select id="inputSpeechLang" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-brand-500 focus:outline-none text-xs sm:text-sm text-white">
+              <option value="ar-SA">🇸🇦 العربية (ar-SA)</option>
+              <option value="en-US">🇺🇸 الإنجليزية (en-US)</option>
+              <option value="zh-CN">🇨🇳 الصينية (zh-CN)</option>
+              <option value="ja-JP">🇯🇵 اليابانية (ja-JP)</option>
+              <option value="fr-FR">🇫🇷 الفرنسية (fr-FR)</option>
+              <option value="es-ES">🇪🇸 الإسبانية (es-ES)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">النص المراد نطقه (اختياري)</label>
+            <input id="inputSpeechText" type="text" placeholder="يُترك فارغاً لنطق الإجابة"
+              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-brand-500 focus:outline-none text-xs sm:text-sm text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">معلومة إضافية أو شرح مختصر</label>
+          <textarea id="inputNote" rows="2" placeholder="أضف تلميحاً للنطق أو حقيقة ممتعة تظهر أسفل الإجابة..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 focus:border-brand-500 focus:outline-none text-sm text-white"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-bold transition cursor-pointer">
+            إلغاء
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-extrabold shadow-lg shadow-brand-600/25 transition cursor-pointer">
+            حفظ البطاقة وإضافتها
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== إشعار منبثق (Toast) ==================== -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-800/95 text-white border border-slate-700 shadow-2xl text-xs sm:text-sm font-bold opacity-0 pointer-events-none transition-all duration-300 translate-y-3">
+  </div>
+
+  <!-- ==================== التذييل (Footer) ==================== -->
+  <footer class="border-t border-slate-800/80 py-4 text-center text-xs text-slate-500">
+    منصة بطاقات التخمين التفاعلية — تدعم التقليب ثلاثي الأبعاد والنطق الصوتي المباشر عبر المتصفح
+  </footer>
+
+  <!-- ==================== المنطق البرمجي الكامل ==================== -->
+  <script>
+    const STORAGE_KEY = 'interactive_flip_cards_v2';
+
+    // 1. مجموعة البطاقات الجاهزة (10 بطاقات متنوعة تغطي جميع التصنيفات واللغات)
+    const defaultCards = [
+      {
+        id: 101,
+        category: 'لغات العالم',
+        image: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=800&q=80',
+        emoji: '☕',
+        gradient: 'from-amber-600 to-orange-800',
+        question: 'ما اسم هذا المشروب باللغة الصينية الماندرينية؟',
+        answer: 'كافيه — Kāfēi (咖啡)',
+        speechText: '咖啡',
+        speechLang: 'zh-CN',
+        note: 'نطقها الصوتي قريب جداً من الكلمة الإنجليزية Coffee مع مدّ المقطع الثاني.',
+        status: null
+      },
+      {
+        id: 102,
+        category: 'لغات العالم',
+        image: 'https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?auto=format&fit=crop&w=800&q=80',
+        emoji: '🍎',
+        gradient: 'from-rose-600 to-red-800',
+        question: 'كيف نقول "تفاحة" باللغة اليابانية؟',
+        answer: 'رينغو — Ringo (りんご)',
+        speechText: 'りんご',
+        speechLang: 'ja-JP',
+        note: 'تُكتب بالهيراغانا りんご وتُعد من أولى المفردات الأساسية في اللغة اليابانية.',
+        status: null
+      },
+      {
+        id: 103,
+        category: 'لغات العالم',
+        image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80',
+        emoji: '🥐',
+        gradient: 'from-yellow-600 to-amber-800',
+        question: 'ما اسم مخبوزة "الكرواسون" أو "الخبز" بالفرنسية؟',
+        answer: 'لو بان — Le Pain',
+        speechText: 'Le pain',
+        speechLang: 'fr-FR',
+        note: 'الخبز الفرنسي الطازج يُعد ركيزة أساسية على مائدة الإفطار في فرنسا.',
+        status: null
+      },
+      {
+        id: 104,
+        category: 'معالم ودول',
+        image: 'https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=800&q=80',
+        emoji: '🏛️',
+        gradient: 'from-amber-500 to-yellow-800',
+        question: 'في أي مدينة يقع هذا الصرح التاريخي الشهير؟',
+        answer: 'الجيزة — جمهورية مصر العربية',
+        speechText: 'الجيزة، جمهورية مصر العربية',
+        speechLang: 'ar-SA',
+        note: 'يُعد الهرم الأكبر (خوفو) الأثر الوحيد الباقي من عجائب الدنيا السبع القديمة.',
+        status: null
+      },
+      {
+        id: 105,
+        category: 'معالم ودول',
+        image: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=800&q=80',
+        emoji: '⛩️',
+        gradient: 'from-indigo-600 to-purple-900',
+        question: 'في أي دولة ومدينة تقع بوابات "توري" القرمزية الشهيرة؟',
+        answer: 'كيوتو — اليابان',
+        speechText: 'كيوتو، اليابان',
+        speechLang: 'ar-SA',
+        note: 'توجد في معبد فوشيمي إيناري وتضم آلاف البوابات المتتابعة على سفح الجبل.',
+        status: null
+      },
+      {
+        id: 106,
+        category: 'معالم ودول',
+        image: 'https://images.unsplash.com/photo-1539037116277-4db20889f2d4?auto=format&fit=crop&w=800&q=80',
+        emoji: '🏰',
+        gradient: 'from-emerald-600 to-teal-900',
+        question: 'ما اسم القصر الأندلسي التاريخي الشهير في مدينة غرناطة؟',
+        answer: 'قصر الحمراء — La Alhambra',
+        speechText: 'La Alhambra',
+        speechLang: 'es-ES',
+        note: 'تحفة معمارية أندلسية شُيّدت في عهد بني الأحمر وتشتهر بزخارفها الهندسية المذهلة.',
+        status: null
+      },
+      {
+        id: 107,
+        category: 'أدوات ومهن',
+        image: 'https://images.unsplash.com/photo-1584982751601-97dcc096659c?auto=format&fit=crop&w=800&q=80',
+        emoji: '🩺',
+        gradient: 'from-cyan-600 to-blue-900',
+        question: 'ما الاسم العلمي الدقيق لهذه الأداة الطبية؟',
+        answer: 'السمّاعة الطبية — Stethoscope',
+        speechText: 'Stethoscope',
+        speechLang: 'en-US',
+        note: 'اخترعها الطبيب الفرنسي رينيه لينيك عام 1816 للاستماع لأصوات القلب والرئتين.',
+        status: null
+      },
+      {
+        id: 108,
+        category: 'أدوات ومهن',
+        image: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80',
+        emoji: '🧭',
+        gradient: 'from-slate-600 to-slate-900',
+        question: 'إلى أي اتجاه تشير الإبرة الممغنطة في البوصلة دائماً؟',
+        answer: 'الشمال المغناطيسي للأرض',
+        speechText: 'الشمال المغناطيسي للأرض',
+        speechLang: 'ar-SA',
+        note: 'استخدمها البحارة منذ القرن الحادي عشر لتحديد الاتجاهات بدقة في أعالي البحار.',
+        status: null
+      },
+      {
+        id: 109,
+        category: 'طبيعة وعلوم',
+        image: 'https://images.unsplash.com/photo-1551085254-e96b210db58a?auto=format&fit=crop&w=800&q=80',
+        emoji: '🦉',
+        gradient: 'from-teal-600 to-emerald-900',
+        question: 'كم درجة يستطيع طائر البوم تدوير رأسه؟',
+        answer: 'حتى 270 درجة في الاتجاهين!',
+        speechText: 'حتى مئتين وسبعين درجة في الاتجاهين',
+        speechLang: 'ar-SA',
+        note: 'يمتلك البوم 14 فقرة في الرقبة (ضعف ما لدى الإنسان) مع أوعية دموية مرنة.',
+        status: null
+      },
+      {
+        id: 110,
+        category: 'طبيعة وعلوم',
+        image: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80',
+        emoji: '🌵',
+        gradient: 'from-lime-600 to-green-900',
+        question: 'لماذا تتحول أوراق نبات الصبار الصحراوي إلى أشواك؟',
+        answer: 'لتقليل تبخر الماء وحماية النبات',
+        speechText: 'لتقليل تبخر الماء وحماية النبات',
+        speechLang: 'ar-SA',
+        note: 'يخزن الصبار الماء داخل ساقه السميكة ويقوم بعملية البناء الضوئي عبر الساق نفسه.',
+        status: null
+      }
+    ];
+
+    // 2. حالة التطبيق
+    let cards = [];
+    let selectedCategory = 'الكل';
+    let searchQuery = '';
+    let isFocusMode = false;
+    let currentFocusIndex = 0;
+    let flippedState = {};
+    let autoSpeakEnabled = true;
+    let speechRate = 1.0; // 1.0 عادي | 0.75 بطيء
+    let speakingCardId = null;
+
+    const categories = ['الكل', 'لغات العالم', 'معالم ودول', 'أدوات ومهن', 'طبيعة وعلوم'];
+
+    const langBadgeLabels = {
+      'ar-SA': 'عربي',
+      'en-US': 'EN',
+      'zh-CN': '中文',
+      'ja-JP': '日本語',
+      'fr-FR': 'FR',
+      'es-ES': 'ES'
+    };
+
+    // 3. إدارة التخزين المحلي (LocalStorage)
+    function loadCardsFromStorage() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            cards = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('تعذر قراءة البيانات المحفوظة:', e);
+      }
+      cards = JSON.parse(JSON.stringify(defaultCards));
+    }
+
+    function saveCardsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+      } catch (e) {
+        console.warn('تعذر حفظ البيانات محلياً:', e);
+      }
+    }
+
+    // 4. محرك النطق الصوتي (Web Speech API)
+    function stopSpeech() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (speakingCardId !== null) {
+        updateSpeakButtonUI(speakingCardId, false);
+        speakingCardId = null;
+      }
+    }
+
+    function updateSpeakButtonUI(cardId, isSpeaking) {
+      const btn = document.getElementById(`speak-btn-${cardId}`);
+      if (!btn) return;
+      const idleEl = btn.querySelector('.speak-icon-idle');
+      const activeEl = btn.querySelector('.speak-icon-active');
+      if (isSpeaking) {
+        idleEl?.classList.add('hidden');
+        activeEl?.classList.remove('hidden');
+        activeEl?.classList.add('flex');
+        btn.classList.add('ring-2', 'ring-amber-400/80', 'bg-brand-600/70');
+      } else {
+        idleEl?.classList.remove('hidden');
+        activeEl?.classList.add('hidden');
+        activeEl?.classList.remove('flex');
+        btn.classList.remove('ring-2', 'ring-amber-400/80', 'bg-brand-600/70');
+      }
+    }
+
+    function speakCardAnswer(cardId) {
+      if (!('speechSynthesis' in window)) {
+        showToast('متصفحك لا يدعم ميزة النطق الصوتي للأسف ⚠️');
+        return;
+      }
+
+      const card = cards.find(c => c.id === cardId);
+      if (!card) return;
+
+      // إيقاف الصوت إذا تم الضغط على نفس الزر أثناء النطق
+      if (speakingCardId === cardId && window.speechSynthesis.speaking) {
+        stopSpeech();
+        return;
+      }
+
+      stopSpeech();
+
+      const textToSpeak = (card.speechText && card.speechText.trim()) ? card.speechText.trim() : card.answer;
+      const utterance = new SpeechSynthesisUtterance(textToSpeak);
+      const targetLang = card.speechLang || 'ar-SA';
+      utterance.lang = targetLang;
+      utterance.rate = speechRate;
+      utterance.pitch = 1.0;
+
+      // اختيار صوت مناسب للغة
+      const voices = window.speechSynthesis.getVoices();
+      const matchingVoice =
+        voices.find(v => v.lang.toLowerCase() === targetLang.toLowerCase()) ||
+        voices.find(v => v.lang.toLowerCase().startsWith(targetLang.split('-')[0].toLowerCase()));
+      if (matchingVoice) {
+        utterance.voice = matchingVoice;
+      }
+
+      utterance.onstart = () => {
+        speakingCardId = cardId;
+        updateSpeakButtonUI(cardId, true);
+      };
+
+      utterance.onend = () => {
+        updateSpeakButtonUI(cardId, false);
+        if (speakingCardId === cardId) speakingCardId = null;
+      };
+
+      utterance.onerror = () => {
+        updateSpeakButtonUI(cardId, false);
+        if (speakingCardId === cardId) speakingCardId = null;
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function toggleAutoSpeak() {
+      autoSpeakEnabled = !autoSpeakEnabled;
+      const btn = document.getElementById('autoSpeakToggleBtn');
+      const icon = document.getElementById('autoSpeakIcon');
+      const label = document.getElementById('autoSpeakLabel');
+
+      if (autoSpeakEnabled) {
+        icon.textContent = '🔊';
+        label.textContent = 'نطق تلقائي: مفعل';
+        btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs sm:text-sm font-bold transition cursor-pointer';
+        showToast('تم تفعيل النطق التلقائي عند قلب البطاقة 🔊');
+      } else {
+        stopSpeech();
+        icon.textContent = '🔇';
+        label.textContent = 'نطق تلقائي: مكتوم';
+        btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700 text-xs sm:text-sm font-bold transition cursor-pointer';
+        showToast('تم كتم النطق التلقائي 🔇');
+      }
+    }
+
+    function toggleSpeechRate() {
+      speechRate = speechRate === 1.0 ? 0.75 : 1.0;
+      const label = document.getElementById('speechRateLabel');
+      label.textContent = speechRate === 1.0 ? '1x عادي' : '0.75x بطيء';
+      showToast(speechRate === 0.75 ? 'تم ضبط سرعة النطق على الوضع البطيء للتعلم 🐢' : 'تم ضبط سرعة النطق على الوضع العادي ⚡');
+    }
+
+    // 5. التصفية والعرض
+    function getFilteredCards() {
+      return cards.filter(card => {
+        const matchesCat = selectedCategory === 'الكل' || card.category === selectedCategory;
+        const q = searchQuery.trim().toLowerCase();
+        const matchesQuery =
+          !q ||
+          card.question.toLowerCase().includes(q) ||
+          card.answer.toLowerCase().includes(q) ||
+          (card.note && card.note.toLowerCase().includes(q));
+        return matchesCat && matchesQuery;
+      });
+    }
+
+    function renderCategories() {
+      const container = document.getElementById('categoryTabs');
+      container.innerHTML = categories.map(cat => {
+        const isActive = selectedCategory === cat;
+        const count = cat === 'الكل' ? cards.length : cards.filter(c => c.category === cat).length;
+        return `
+          <button onclick="selectCategory('${cat}')"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition flex items-center gap-2 cursor-pointer ${
+              isActive
+                ? 'bg-brand-600 text-white shadow-md shadow-brand-600/30'
+                : 'bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700/70'
+            }">
+            <span>${cat}</span>
+            <span class="px-1.5 py-0.5 rounded-md text-[11px] ${isActive ? 'bg-white/20 text-white' : 'bg-slate-900 text-slate-400'}">
+              ${count}
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function createCardHTML(card, isSingleMode = false) {
+      const isFlipped = !!flippedState[card.id];
+      const heightClass = isSingleMode ? 'h-[470px] sm:h-[500px]' : 'h-[430px]';
+      const statusBadge =
+        card.status === 'known'
+          ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">✅ معروفة</span>'
+          : card.status === 'review'
+          ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">🔄 للمراجعة</span>'
+          : '';
+
+      return `
+        <div id="card-${card.id}" onclick="toggleFlip(${card.id})"
+          class="flip-card perspective-container ${heightClass} w-full cursor-pointer select-none group ${isFlipped ? 'is-flipped' : ''}">
+          <div class="flip-card-inner shadow-2xl">
+            
+            <!-- ================= الوجه الأمامي: الصورة + السؤال ================= -->
+            <div class="flip-card-front bg-slate-900 border border-slate-800 group-hover:border-brand-500/50 transition flex flex-col justify-between">
+              
+              <!-- منطقة الصورة مع بديل احتياطي تلقائي -->
+              <div class="relative h-52 sm:h-56 w-full bg-gradient-to-br ${card.gradient || 'from-brand-600 to-slate-800'} overflow-hidden flex items-center justify-center">
+                ${
+                  card.image
+                    ? `<img src="${card.image}" alt="${card.question}"
+                         onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />`
+                    : ''
+                }
+                <div class="${card.image ? 'hidden' : ''} flex flex-col items-center justify-center text-7xl drop-shadow-lg">
+                  ${card.emoji || '💡'}
+                </div>
+
+                <!-- تدرج سفلي للصورة -->
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/20 to-transparent"></div>
+
+                <!-- شارة التصنيف وحالة البطاقة -->
+                <div class="absolute top-3.5 inset-x-3.5 flex items-center justify-between gap-2">
+                  <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-950/75 backdrop-blur-md text-slate-200 border border-white/10">
+                    ${card.category}
+                  </span>
+                  ${statusBadge}
+                </div>
+              </div>
+
+              <!-- نص السؤال -->
+              <div class="flex-1 p-5 flex flex-col justify-between">
+                <div class="my-auto text-center space-y-2">
+                  <span class="inline-block text-xs font-bold text-brand-400 tracking-wide">السؤال</span>
+                  <h3 class="text-lg sm:text-xl font-extrabold text-white leading-relaxed">
+                    ${card.question}
+                  </h3>
+                </div>
+
+                <!-- تلميح التقليب -->
+                <div class="pt-3 border-t border-slate-800/80 flex items-center justify-center gap-2 text-xs font-bold text-slate-400 group-hover:text-brand-400 transition float-hint">
+                  <span>👆</span>
+                  <span>اضغط لقلب البطاقة وسماع الإجابة</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- ================= الوجه الخلفي: الإجابة + النطق الصوتي + التقييم ================= -->
+            <div class="flip-card-back bg-gradient-to-br from-slate-900 via-brand-950 to-slate-900 border border-brand-500/40 p-5 sm:p-6 flex flex-col justify-between">
+              
+              <!-- الشريط العلوي للوجه الخلفي: شارة الإجابة + زر إعادة الاستماع -->
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                  ✓ الإجابة الصحيحة
+                </span>
+
+                <button id="speak-btn-${card.id}"
+                  onclick="event.stopPropagation(); speakCardAnswer(${card.id})"
+                  title="استمع لنطق الإجابة"
+                  class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-brand-500/25 hover:bg-brand-500/45 text-brand-100 border border-brand-400/40 transition cursor-pointer">
+                  <span class="speak-icon-idle flex items-center gap-1.5">
+                    <span>🔊</span>
+                    <span>استمع</span>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-white">
+                      ${langBadgeLabels[card.speechLang] || 'صوت'}
+                    </span>
+                  </span>
+                  <span class="speak-icon-active hidden items-center gap-1.5 text-amber-300">
+                    <span class="inline-flex items-end gap-0.5 h-3">
+                      <span class="w-0.5 h-3 bg-amber-300 sound-bar"></span>
+                      <span class="w-0.5 h-3 bg-amber-300 sound-bar"></span>
+                      <span class="w-0.5 h-3 bg-amber-300 sound-bar"></span>
+                      <span class="w-0.5 h-3 bg-amber-300 sound-bar"></span>
+                    </span>
+                    <span>ينطق...</span>
+                  </span>
+                </button>
+              </div>
+
+              <!-- الإجابة والمعلومة الإضافية -->
+              <div class="my-auto py-3 text-center space-y-3">
+                <div class="text-2xl sm:text-3xl font-black text-emerald-400 leading-snug">
+                  ${card.answer}
+                </div>
+                ${
+                  card.note
+                    ? `<p class="text-xs sm:text-sm text-slate-300 bg-slate-950/60 border border-slate-800/80 rounded-2xl p-3.5 leading-relaxed">
+                         💡 ${card.note}
+                       </p>`
+                    : ''
+                }
+              </div>
+
+              <!-- أزرار التقييم الذاتي -->
+              <div class="pt-3 border-t border-slate-800/80 space-y-2.5">
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button onclick="event.stopPropagation(); markCardStatus(${card.id}, 'known')"
+                    class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                      card.status === 'known'
+                        ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30'
+                        : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30'
+                    }">
+                    <span>✅</span>
+                    <span>عرفتها</span>
+                  </button>
+
+                  <button onclick="event.stopPropagation(); markCardStatus(${card.id}, 'review')"
+                    class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                      card.status === 'review'
+                        ? 'bg-amber-400 text-slate-950 shadow-lg shadow-amber-400/30'
+                        : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30'
+                    }">
+                    <span>🔄</span>
+                    <span>أحتاج مراجعة</span>
+                  </button>
+                </div>
+                <div class="text-center text-[11px] text-slate-400">
+                  اضغط في أي مكان فارغ بالبطاقة للعودة للسؤال
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCards() {
+      const container = document.getElementById('cardsContainer');
+      const shortcutsBanner = document.getElementById('shortcutsBanner');
+      const filtered = getFilteredCards();
+
+      if (filtered.length === 0) {
+        shortcutsBanner.classList.add('hidden');
+        container.innerHTML = `
+          <div class="bg-slate-900/60 border border-slate-800 rounded-3xl p-12 text-center space-y-3">
+            <div class="text-5xl">🔍</div>
+            <h3 class="text-lg font-extrabold text-white">لا توجد بطاقات مطابقة لبحثك</h3>
+            <p class="text-sm text-slate-400">جرّب تغيير التصنيف أو مسح نص البحث، أو أضف بطاقة جديدة الآن.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (isFocusMode) {
+        shortcutsBanner.classList.remove('hidden');
+        if (currentFocusIndex >= filtered.length) currentFocusIndex = 0;
+        const currentCard = filtered[currentFocusIndex];
+
+        container.innerHTML = `
+          <div class="max-w-lg mx-auto space-y-5">
+            <!-- مؤشر الترتيب في وضع التركيز -->
+            <div class="flex items-center justify-between text-xs font-bold text-slate-400 px-2">
+              <span>البطاقة ${currentFocusIndex + 1} من ${filtered.length}</span>
+              <span>${currentCard.category}</span>
+            </div>
+
+            <!-- البطاقة المركزية -->
+            ${createCardHTML(currentCard, true)}
+
+            <!-- أزرار التنقل في وضع التركيز -->
+            <div class="flex items-center justify-between gap-3">
+              <button onclick="navigateFocus(-1)"
+                class="flex-1 py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                <span>➡️</span>
+                <span>السابقة</span>
+              </button>
+
+              <button onclick="toggleFlip(${currentCard.id})"
+                class="py-3 px-5 rounded-2xl bg-brand-600 hover:bg-brand-500 text-white font-extrabold text-sm shadow-lg shadow-brand-600/25 transition cursor-pointer">
+                🔄 اقلب البطاقة
+              </button>
+
+              <button onclick="navigateFocus(1)"
+                class="flex-1 py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                <span>التالية</span>
+                <span>⬅️</span>
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        shortcutsBanner.classList.add('hidden');
+        container.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${filtered.map(card => createCardHTML(card, false)).join('')}
+          </div>
+        `;
+      }
+    }
+
+    // 6. التفاعلات والمنطق البرمجي
+    function toggleFlip(cardId) {
+      const nextState = !flippedState[cardId];
+      flippedState[cardId] = nextState;
+      const cardEl = document.getElementById(`card-${cardId}`);
+      if (cardEl) {
+        cardEl.classList.toggle('is-flipped', nextState);
+      }
+
+      if (nextState) {
+        if (autoSpeakEnabled) {
+          setTimeout(() => {
+            if (flippedState[cardId]) {
+              speakCardAnswer(cardId);
+            }
+          }, 260);
+        }
+      } else {
+        if (speakingCardId === cardId) {
+          stopSpeech();
+        }
+      }
+    }
+
+    function flipAllCards(state) {
+      if (!state) stopSpeech();
+      const filtered = getFilteredCards();
+      filtered.forEach(c => {
+        flippedState[c.id] = state;
+      });
+      renderCards();
+    }
+
+    function markCardStatus(cardId, status) {
+      const card = cards.find(c => c.id === cardId);
+      if (!card) return;
+      card.status = card.status === status ? null : status;
+      saveCardsToStorage();
+      updateStats();
+      renderCards();
+
+      if (isFocusMode && card.status === 'known') {
+        setTimeout(() => navigateFocus(1), 450);
+      }
+    }
+
+    function updateStats() {
+      const total = cards.length;
+      const known = cards.filter(c => c.status === 'known').length;
+      const review = cards.filter(c => c.status === 'review').length;
+      const percent = total > 0 ? Math.round((known / total) * 100) : 0;
+
+      document.getElementById('totalCount').textContent = total;
+      document.getElementById('knownCount').textContent = known;
+      document.getElementById('reviewCount').textContent = review;
+      document.getElementById('progressBar').style.width = `${percent}%`;
+      document.getElementById('progressPercent').textContent = `${percent}%`;
+    }
+
+    function selectCategory(cat) {
+      stopSpeech();
+      selectedCategory = cat;
+      currentFocusIndex = 0;
+      renderCategories();
+      renderCards();
+    }
+
+    function handleSearch(val) {
+      stopSpeech();
+      searchQuery = val;
+      currentFocusIndex = 0;
+      renderCards();
+    }
+
+    function toggleViewMode() {
+      stopSpeech();
+      isFocusMode = !isFocusMode;
+      document.getElementById('modeLabel').textContent = isFocusMode ? 'عرض الشبكة' : 'وضع التركيز';
+      document.getElementById('modeIcon').textContent = isFocusMode ? '▦' : '🎯';
+      renderCards();
+    }
+
+    function navigateFocus(step) {
+      stopSpeech();
+      const filtered = getFilteredCards();
+      if (filtered.length === 0) return;
+      currentFocusIndex = (currentFocusIndex + step + filtered.length) % filtered.length;
+      renderCards();
+    }
+
+    function resetProgress() {
+      stopSpeech();
+      cards.forEach(c => (c.status = null));
+      flippedState = {};
+      saveCardsToStorage();
+      updateStats();
+      renderCards();
+      showToast('تم تصفير جميع النقاط وإرجاع البطاقات 🔄');
+    }
+
+    // 7. إضافة بطاقة جديدة
+    function openAddModal() {
+      const modal = document.getElementById('addCardModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAddModal() {
+      const modal = document.getElementById('addCardModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleAddCard(event) {
+      event.preventDefault();
+      const category = document.getElementById('inputCategory').value;
+      const emoji = document.getElementById('inputEmoji').value.trim() || '💡';
+      const image = document.getElementById('inputImage').value.trim();
+      const question = document.getElementById('inputQuestion').value.trim();
+      const answer = document.getElementById('inputAnswer').value.trim();
+      const speechLang = document.getElementById('inputSpeechLang').value;
+      const speechText = document.getElementById('inputSpeechText').value.trim();
+      const note = document.getElementById('inputNote').value.trim();
+
+      const gradients = [
+        'from-indigo-600 to-purple-800',
+        'from-emerald-600 to-teal-800',
+        'from-rose-600 to-pink-800',
+        'from-amber-600 to-orange-800'
+      ];
+
+      const newCard = {
+        id: Date.now(),
+        category,
+        image,
+        emoji,
+        gradient: gradients[cards.length % gradients.length],
+        question,
+        answer,
+        speechLang,
+        speechText,
+        note,
+        status: null
+      };
+
+      cards.unshift(newCard);
+      saveCardsToStorage();
+      selectedCategory = 'الكل';
+      currentFocusIndex = 0;
+      renderCategories();
+      updateStats();
+      renderCards();
+
+      document.getElementById('addCardForm').reset();
+      document.getElementById('inputEmoji').value = '💡';
+      closeAddModal();
+      showToast('تمت إضافة بطاقتك الجديدة بنجاح! ✨');
+    }
+
+    // 8. تصدير واستيراد JSON
+    function exportCardsJSON() {
+      const dataStr = JSON.stringify(cards, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `flip-cards-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('تم تصدير ملف البطاقات بصيغة JSON ⬇️');
+    }
+
+    function importCardsJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!Array.isArray(imported) || imported.length === 0) {
+            throw new Error('صيغة الملف غير صالحة');
+          }
+          cards = imported.map((item, idx) => ({
+            id: item.id || Date.now() + idx,
+            category: item.category || 'لغات العالم',
+            image: item.image || '',
+            emoji: item.emoji || '💡',
+            gradient: item.gradient || 'from-brand-600 to-slate-800',
+            question: item.question || 'سؤال بدون نص',
+            answer: item.answer || 'إجابة',
+            speechLang: item.speechLang || 'ar-SA',
+            speechText: item.speechText || '',
+            note: item.note || '',
+            status: item.status || null
+          }));
+          flippedState = {};
+          selectedCategory = 'الكل';
+          currentFocusIndex = 0;
+          saveCardsToStorage();
+          renderCategories();
+          updateStats();
+          renderCards();
+          showToast(`تم استيراد ${cards.length} بطاقة بنجاح! 🎉`);
+        } catch (err) {
+          showToast('حدث خطأ أثناء قراءة ملف JSON ⚠️');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // 9. إشعار Toast واختصارات لوحة المفاتيح
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-3', 'pointer-events-none');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
+      }, 2800);
+    }
+
+    document.addEventListener('keydown', e => {
+      // تجاهل الاختصارات أثناء الكتابة في حقول الإدخال
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (!document.getElementById('addCardModal').classList.contains('hidden')) return;
+
+      if (isFocusMode) {
+        const filtered = getFilteredCards();
+        if (filtered.length === 0) return;
+        const currentCard = filtered[currentFocusIndex];
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          toggleFlip(currentCard.id);
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          navigateFocus(1);
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault();
+          navigateFocus(-1);
+        } else if (e.key.toLowerCase() === 'r') {
+          e.preventDefault();
+          speakCardAnswer(currentCard.id);
+        }
+      }
+    });
+
+    // 10. التهيئة والتشغيل
+    function initApp() {
+      loadCardsFromStorage();
+      renderCategories();
+      updateStats();
+      renderCards();
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
