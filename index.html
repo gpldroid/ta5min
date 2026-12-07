@@ -20,16 +20,32 @@
       <span class="brand-mark" aria-hidden="true">T</span>
       <span class="brand-copy"><strong>ta5min<span>.</span></strong><small data-i18n="brandTagline">Learn it. Remember it.</small></span>
     </a>
-    <div class="topbar-actions">
-      <label class="sr-only" for="languageSelect" data-i18n="language">Language</label>
-      <select id="languageSelect" class="select-control" aria-label="Language">
-        <option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option>
-      </select>
-      <button id="themeToggle" class="icon-button" type="button" aria-label="Toggle theme" title="Toggle theme">☼</button>
-      <button id="speechToggle" class="icon-button" type="button" aria-pressed="false" aria-label="Toggle automatic speech" title="Toggle automatic speech">◖</button>
-      <button id="speechRateToggle" class="icon-button rate-button" type="button" aria-label="Change speech rate" title="Change speech rate">1×</button>
-      <button id="addCardButton" class="button button-primary" type="button"><span aria-hidden="true">＋</span><span data-i18n="addCard">Add card</span></button>
-    </div>
+    <details id="topbarMenu" class="topbar-menu">
+      <summary class="menu-trigger" data-i18n-aria-label="menuLabel" data-i18n-title="menuLabel" aria-label="Menu" title="Menu">
+        <span class="menu-trigger-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="menu-trigger-label" data-i18n="menuLabel">Menu</span>
+      </summary>
+      <div class="topbar-menu-panel">
+        <div class="menu-panel-heading">ta5min<span>.</span></div>
+        <label class="menu-field-label" for="languageSelect" data-i18n="language">Language</label>
+        <select id="languageSelect" class="select-control menu-language" aria-label="Language">
+          <option value="ar">العربية</option><option value="en">English</option><option value="fr">Français</option>
+        </select>
+        <div class="menu-control-row">
+          <span data-i18n="themeLabel">Appearance</span>
+          <button id="themeToggle" class="icon-button" type="button" aria-label="Toggle theme" title="Toggle theme">☼</button>
+        </div>
+        <div class="menu-control-row">
+          <span data-i18n="speechAuto">Automatic speech</span>
+          <button id="speechToggle" class="icon-button" type="button" aria-pressed="false" aria-label="Toggle automatic speech" title="Toggle automatic speech">◖</button>
+        </div>
+        <div class="menu-control-row">
+          <span data-i18n="speechRate">Speech rate</span>
+          <button id="speechRateToggle" class="icon-button rate-button" type="button" aria-label="Change speech rate" title="Change speech rate">1×</button>
+        </div>
+        <button id="addCardButton" class="button button-primary menu-add-button" type="button"><span aria-hidden="true">＋</span><span data-i18n="addCard">Add card</span></button>
+      </div>
+    </details>
   </header>
 
   <main id="home" class="page-shell">

@@ -11,6 +11,8 @@ function applyLanguage() {
     else node.textContent = translated;
   });
   document.querySelectorAll('[data-i18n-placeholder]').forEach(node => node.placeholder = t(node.dataset.i18nPlaceholder));
+  document.querySelectorAll('[data-i18n-aria-label]').forEach(node => node.setAttribute('aria-label',t(node.dataset.i18nAriaLabel)));
+  document.querySelectorAll('[data-i18n-title]').forEach(node => node.title = t(node.dataset.i18nTitle));
   document.title = lang === 'ar' ? 'Ta5min — بطاقات التعلّم التفاعلية' : lang === 'fr' ? 'Ta5min — Cartes d’apprentissage' : 'Ta5min — Interactive learning cards';
   renderCategories();
   renderCards();

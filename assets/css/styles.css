@@ -2,3 +2,27 @@
 @media(max-width:900px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cards-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{min-height:300px}.hero-orbit{transform:scale(.85);margin-inline-end:-1rem}}@media(max-width:640px){.topbar{height:auto;min-height:72px;padding:.8rem 1rem}.brand-mark{width:38px;height:38px}.brand-copy small{display:none}.topbar-actions{gap:.4rem}.topbar-actions .button{padding:.65rem .72rem;font-size:.72rem}.select-control{max-width:105px;font-size:.7rem}.icon-button{width:36px;height:36px}.page-shell{width:calc(100% - 2rem)}.hero{padding:3rem 0 2.2rem;min-height:0}.hero-orbit{display:none}.hero h1{font-size:2.8rem}.hero p{font-size:.88rem}.stats-grid{gap:.6rem;margin-bottom:3rem}.stat-card{padding:.9rem;min-height:94px;gap:.65rem}.stat-icon{width:34px;height:34px}.stat-card strong{font-size:1.25rem}.stat-label{font-size:.64rem}.progress-stat{padding:.85rem}.section-heading{align-items:flex-start;flex-direction:column}.section-heading h2{font-size:1.55rem}.library-tools{width:100%}.search-box{width:100%;flex:1}.deck-toolbar{align-items:flex-start;flex-direction:column}.toolbar-actions{width:100%;justify-content:space-between;gap:.4rem}.text-button{font-size:.68rem}.cards-grid{grid-template-columns:1fr;gap:.9rem}.flashcard{height:390px}.cards-grid.focus-layout .flashcard{height:450px}.footer{flex-wrap:wrap;gap:.6rem}.footer-shortcuts{width:100%}.form-grid{grid-template-columns:1fr}.field-full{grid-column:auto}.modal-panel{padding:1.1rem}.hero-actions .button{font-size:.76rem}.focus-controls{gap:.6rem}.focus-controls .button{padding:.7rem .85rem;font-size:.75rem}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 .card-image{position:absolute;inset:0}.card-emoji{position:relative;z-index:0}.rate-button{font-size:.78rem;font-weight:800}
+/* Compact header menu: preserve the brand and move all actions into one tap target. */
+.topbar-menu{position:relative;z-index:30}
+.menu-trigger{list-style:none;min-width:46px;height:44px;padding:0 .85rem;display:flex;align-items:center;justify-content:center;gap:.65rem;border:1px solid var(--line);border-radius:13px;background:var(--panel);color:var(--text);cursor:pointer;user-select:none}
+.menu-trigger::-webkit-details-marker{display:none}
+.menu-trigger::marker{content:""}
+.menu-trigger:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.menu-trigger-label{font:600 .8rem "DM Sans","Tajawal",sans-serif}
+.menu-trigger-icon{width:18px;display:grid;gap:4px}
+.menu-trigger-icon i{display:block;width:18px;height:2px;border-radius:2px;background:currentColor;transition:transform .2s,opacity .2s}
+.topbar-menu[open] .menu-trigger-icon i:first-child{transform:translateY(6px) rotate(45deg)}
+.topbar-menu[open] .menu-trigger-icon i:nth-child(2){opacity:0}
+.topbar-menu[open] .menu-trigger-icon i:last-child{transform:translateY(-6px) rotate(-45deg)}
+.topbar-menu-panel{position:absolute;top:calc(100% + 12px);inset-inline-end:0;width:min(290px,calc(100vw - 2rem));padding:1rem;display:grid;gap:.75rem;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:var(--shadow);backdrop-filter:blur(20px);animation:menu-pop .16s ease-out}
+.menu-panel-heading{font-size:.95rem;font-weight:800;letter-spacing:-.04em;padding:.1rem .15rem .65rem;border-bottom:1px solid var(--line)}
+.menu-panel-heading span{color:var(--primary)}
+.menu-field-label{font-size:.72rem;color:var(--muted);margin-top:.15rem}
+.menu-language{width:100%;min-height:42px}
+.menu-control-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;color:var(--text);font-size:.78rem}
+.menu-control-row .icon-button{flex:0 0 40px}
+.menu-add-button{width:100%;margin-top:.25rem}
+body[data-theme="light"] .topbar-menu-panel{background:rgba(255,255,255,.97)}
+@keyframes menu-pop{from{opacity:0;transform:translateY(-5px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:640px){.topbar{min-height:72px}.menu-trigger{height:40px;min-width:42px;padding:0 .7rem}.menu-trigger-label{font-size:.75rem}.topbar-menu-panel{top:calc(100% + 10px)}}
+@media(prefers-reduced-motion:reduce){.topbar-menu-panel{animation:none}}
